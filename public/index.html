@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+  <title>Catch the Item</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Splash Screen -->
+    <section id="scene-splash" class="scene active">
+      <div class="stars"></div>
+      <div class="splash-content">
+        <div class="logo-bounce">
+          <span class="emoji-float">🪣</span>
+          <h1 class="title-glow">Catch the Item</h1>
+        </div>
+        <p class="subtitle pulse">Catch fruits · Dodge bombs · Win big!</p>
+        <button class="btn-primary btn-pulse" id="btn-start">Play Now</button>
+      </div>
+      <div class="fruit-rain" aria-hidden="true"></div>
+    </section>
+
+    <!-- Registration -->
+    <section id="scene-register" class="scene">
+      <div class="panel glass">
+        <h2>Join the Game</h2>
+        <form id="register-form">
+          <div class="field">
+            <label for="name">Name</label>
+            <input type="text" id="name" placeholder="Your name" required maxlength="50" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="city">City</label>
+            <input type="text" id="city" placeholder="Your city" required maxlength="50" autocomplete="address-level2">
+          </div>
+          <div class="field">
+            <label for="phone">Phone Number</label>
+            <input type="tel" id="phone" placeholder="+1 234 567 8900" required maxlength="20" autocomplete="tel">
+          </div>
+          <p class="error-msg" id="register-error"></p>
+          <button type="submit" class="btn-primary" id="btn-register">Start Game</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Game -->
+    <section id="scene-game" class="scene">
+      <div class="hud">
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-item lives">
+          <span class="hud-label">Lives</span>
+          <div id="hud-lives" class="hearts">❤️❤️❤️</div>
+        </div>
+      </div>
+      <canvas id="game-canvas"></canvas>
+      <div id="combo-popup" class="combo-popup hidden"></div>
+    </section>
+
+    <!-- Score -->
+    <section id="scene-score" class="scene">
+      <div class="score-burst"></div>
+      <div class="panel glass score-panel">
+        <h2>Game Over!</h2>
+        <div class="score-display">
+          <span class="score-label">Your Score</span>
+          <span class="score-number" id="final-score">0</span>
+        </div>
+        <p class="player-name" id="score-player-name"></p>
+        <div class="score-actions">
+          <button class="btn-primary" id="btn-leaderboard">Leaderboard</button>
+          <button class="btn-secondary" id="btn-play-again">Play Again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Leaderboard -->
+    <section id="scene-leaderboard" class="scene">
+      <div class="panel glass leaderboard-panel">
+        <h2>🏆 Leaderboard</h2>
+        <div id="leaderboard-list" class="leaderboard-list">
+          <p class="loading">Loading...</p>
+        </div>
+        <button class="btn-primary btn-home" id="btn-home">🏠 Home</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
