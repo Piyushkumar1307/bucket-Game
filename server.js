@@ -6,33 +6,57 @@ const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const HOST = '0.0.0.0';
 
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false },
-});
+let pool = null;
+let dbReady = false;
 
-async function initDB() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS players (
-      id SERIAL PRIMARY KEY,
-      name VARCHAR(100) NOT NULL,
-      city VARCHAR(100) NOT NULL,
-      phone VARCHAR(20) NOT NULL,
-      score INTEGER NOT NULL DEFAULT 0,
-      created_at TIMESTAMP DEFAULT NOW()
-    )
-  `);
-  await pool.query(`
-    CREATE INDEX IF NOT EXISTS idx_players_score ON players (score DESC)
-  `);
+if (process.env.DATABASE_URL) {
+  pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false },
+  });
+} else {
+  console.warn('WARNING: DATABASE_URL is not set. API routes will fail until it is configured.');
 }
 
+async function initDB() {
+  if (!pool) return false;
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS players (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        city VARCHAR(100) NOT NULL,
+        phone VARCHAR(20) NOT NULL,
+        score INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    await pool.query(`
+      CREATE INDEX IF NOT EXISTS idx_players_score ON players (score DESC)
+    `);
+    dbReady = true;
+    console.log('Database connected and tables ready');
+    return true;
+  } catch (err) {
+    console.error('Database init failed:', err.message);
+    return false;
+  }
+}
+
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', db: dbReady });
+});
+
 app.post('/api/register', async (req, res) => {
+  if (!dbReady) {
+    return res.status(503).json({ error: 'Database not configured. Set DATABASE_URL on Render.' });
+  }
   try {
     const { name, city, phone } = req.body;
     if (!name?.trim() || !city?.trim() || !phone?.trim()) {
@@ -50,6 +74,9 @@ app.post('/api/register', async (req, res) => {
 });
 
 app.post('/api/score', async (req, res) => {
+  if (!dbReady) {
+    return res.status(503).json({ error: 'Database not configured' });
+  }
   try {
     const { playerId, score } = req.body;
     if (!playerId || score == null) {
@@ -70,6 +97,9 @@ app.post('/api/score', async (req, res) => {
 });
 
 app.get('/api/leaderboard', async (req, res) => {
+  if (!dbReady) {
+    return res.status(503).json({ error: 'Database not configured' });
+  }
   try {
     const result = await pool.query(
       'SELECT id, name, city, phone, score, created_at FROM players WHERE score > 0 ORDER BY score DESC, created_at ASC LIMIT 20'
@@ -85,13 +115,14 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-initDB()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Catch the Item running at http://localhost:${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error('Database init failed:', err);
-    process.exit(1);
+async function start() {
+  await initDB();
+  app.listen(PORT, HOST, () => {
+    console.log(`Catch the Item running on ${HOST}:${PORT}`);
   });
+}
+
+start().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});
